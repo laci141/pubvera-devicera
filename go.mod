@@ -1,6 +1,6 @@
 module github.com/laci141/medical-device-intelligence
 
-go 1.26
+go 1.26.0
 
 toolchain go1.26.11
 
@@ -13,7 +13,7 @@ require modernc.org/sqlite v1.37.0
 // token-bucket limiter the SDK already pulls in. No cgo in either.
 require (
 	github.com/modelcontextprotocol/go-sdk v1.7.0
-	golang.org/x/time v0.15.0
+	golang.org/x/time v0.16.0
 )
 
 require (
