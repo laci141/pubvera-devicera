@@ -12,7 +12,7 @@ require modernc.org/sqlite v1.37.0
 // The /mcp endpoint (internal/cli/mcp.go): the official MCP Go SDK, and the
 // token-bucket limiter the SDK already pulls in. No cgo in either.
 require (
-	github.com/modelcontextprotocol/go-sdk v1.7.0
+	github.com/modelcontextprotocol/go-sdk v1.9.0
 	golang.org/x/time v0.15.0
 )
 
