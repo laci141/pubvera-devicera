@@ -2,7 +2,7 @@ module github.com/laci141/medical-device-intelligence
 
 go 1.26.0
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 // A CGo-free SQLite driver. Pure Go, so the "no cgo / no exec.Command"
 // constraint holds. SQLite cannot be done in the standard library alone, so
