@@ -280,6 +280,9 @@ func NewServeHandler() http.Handler {
 	// Not under /api/ either: browsers post violation reports without
 	// credentials, so the collector must not sit behind forward_auth.
 	mux.HandleFunc("/csp-report", handleCSPReport)
+	// MCP endpoint for Claude (mcp.go). Not under /api/ either: Claude calls it
+	// from Anthropic's servers, so the page's sign-in cannot reach it.
+	mux.Handle("/mcp", newMCPHandler())
 	for path, route := range apiRoutes {
 		mux.HandleFunc(path, routeHandler(route))
 	}
@@ -385,37 +388,52 @@ func routeHandler(route apiRoute) http.HandlerFunc {
 				return
 			}
 		}
-		var out, errBuf bytes.Buffer
-		start := time.Now()
-		// The freshness lookup does not depend on the command's result, so it
-		// runs alongside it: on a cold cache the response takes
-		// max(command, lookup), not their sum. Buffered, so a command that fails
-		// (and never reads it) does not leave the goroutine blocked.
-		var lastUpdated chan string
-		if route.addMeta {
-			lastUpdated = make(chan string, 1)
-			go func() { lastUpdated <- lastUpdatedCached(r.Context()) }()
-		}
-		code := Dispatch(r.Context(), &out, &errBuf, route.argv(q))
+		body, code, errText := runAPIRoute(r.Context(), route, q)
 		switch code {
 		case 0:
-			body := out.Bytes()
-			if route.addMeta {
-				body = withMeta(body, start, <-lastUpdated)
-			}
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Access-Control-Allow-Origin", "*")
 			w.WriteHeader(http.StatusOK)
 			_, _ = w.Write(body)
 		case 2:
-			writeJSONError(w, http.StatusBadRequest, firstLine(errBuf.String()))
+			writeJSONError(w, http.StatusBadRequest, firstLine(errText))
 		default:
 			// Runtime/upstream stderr can carry URLs, keys, or payloads: log it
 			// server-side, send the client only a generic message.
-			reqLog.Error("upstream", "path", r.URL.Path, "err", firstLine(errBuf.String()))
+			reqLog.Error("upstream", "path", r.URL.Path, "err", firstLine(errText))
 			writeJSONError(w, http.StatusBadGateway, "upstream data source failed")
 		}
 	}
+}
+
+// apiDispatch is Dispatch behind a variable, so tests can stub the commands.
+var apiDispatch = Dispatch
+
+// runAPIRoute runs one apiRoutes entry for the query q: the command in --json
+// mode and, for addMeta routes, the freshness meta block folded in. body is
+// set only when code is 0; errText is the command's whole stderr. The web
+// handler (routeHandler) and the MCP tools (mcp.go) both go through here, so
+// they send the same argv and get the same body.
+func runAPIRoute(ctx context.Context, route apiRoute, q url.Values) (body []byte, code int, errText string) {
+	var out, errBuf bytes.Buffer
+	start := time.Now()
+	// The freshness lookup does not depend on the command's result, so it
+	// runs alongside it: on a cold cache the response takes
+	// max(command, lookup), not their sum. Buffered, so a command that fails
+	// (and never reads it) does not leave the goroutine blocked.
+	var lastUpdated chan string
+	if route.addMeta {
+		lastUpdated = make(chan string, 1)
+		go func() { lastUpdated <- lastUpdatedCached(ctx) }()
+	}
+	code = apiDispatch(ctx, &out, &errBuf, route.argv(q))
+	if code == 0 {
+		body = out.Bytes()
+		if route.addMeta {
+			body = withMeta(body, start, <-lastUpdated)
+		}
+	}
+	return body, code, errBuf.String()
 }
 
 // allowGET rejects non-GET methods with a JSON 405. Only safe GETs are served,
