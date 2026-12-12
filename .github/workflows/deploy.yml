@@ -210,11 +210,18 @@ jobs:
           load: true
           push: false
           tags: devicera-nonroot-check:ci
-          # Same APP_VERSION as the push below, so that build reuses these
-          # layers from the gha cache and the checked image is the shipped one.
+          # Same APP_VERSION as the push below. The builder stage comes from
+          # the gha cache; the runtime stage is always rebuilt (see
+          # no-cache-filters), so both builds install the Debian packages of
+          # the same minute instead of the versions frozen in the cache.
           build-args: |
             APP_VERSION=${{ steps.version.outputs.version || 'dev' }}
           cache-from: type=gha
+          # A cached apt-get layer keeps the Debian package versions of the
+          # build that wrote the cache: on 2026-12-09 the cached layer failed
+          # the image scan while a fresh build of the same commit had no
+          # fixable high finding. The Go builder stage stays cached.
+          no-cache-filters: runtime
 
       - name: Check the image runs as non-root
         run: |
@@ -275,6 +282,9 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # Same reason as the non-root check build: the shipped runtime stage
+          # must not come from a stale cached apt-get layer either.
+          no-cache-filters: runtime
 
       - name: Write image ID
         run: |
