@@ -337,6 +337,12 @@
     backdrop-filter: blur(8px);
   }
   #device-input::placeholder { color: var(--ink-3); }
+  /* Live "N / 500" counter under the search box: muted below 450, warn from
+     450, critical above 500. Theme variables, so light and dark both read well.
+     flex-basis 100% puts it on its own row inside the wrapping search panel. */
+  .text-counter.text-counter { flex: 1 1 100%; font-size: 0.78rem; color: var(--ink-3); text-align: right; margin-top: -4px; }
+  .text-counter.is-warn { color: var(--warn); }
+  .text-counter.is-over { color: var(--crit); }
   #device-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   #search-btn {
     padding: 12px 26px;
@@ -1035,9 +1041,10 @@
   <section class="search">
     <div class="glass search-panel">
       <label for="device-input" class="sr-only">Device name</label>
-      <input type="text" id="device-input" placeholder="e.g. pacemaker" autocomplete="off">
+      <input type="text" id="device-input" maxlength="500" placeholder="e.g. pacemaker" autocomplete="off">
       <button type="button" id="search-btn">Search</button>
       <div class="inline-msg hidden" id="empty-msg">Please enter a device name to search.</div>
+      <div class="text-counter" id="device-counter" aria-live="polite"></div>
     </div>
   </section>
 
@@ -1102,6 +1109,22 @@
   var searchBtn = document.getElementById('search-btn');
   var emptyMsg = document.getElementById('empty-msg');
   var results = document.getElementById('results');
+  var deviceCounter = document.getElementById('device-counter');
+
+  // Live "N / 500" counter under the search box. The server refuses a device
+  // term over TEXT_MAX characters (internal/cli/textlimit.go maxTextRunes);
+  // [...v] counts characters like the server does, not UTF-16 units. A value
+  // set from code (the example chips) fires no input event, so the chip handler
+  // calls updateTextCounter() itself.
+  var TEXT_MAX = 500, TEXT_WARN = 450;
+  function updateTextCounter() {
+    var n = Array.from(input.value).length;
+    deviceCounter.textContent = n + ' / ' + TEXT_MAX;
+    deviceCounter.classList.toggle('is-warn', n >= TEXT_WARN);
+    deviceCounter.classList.toggle('is-over', n > TEXT_MAX);
+  }
+  input.addEventListener('input', updateTextCounter);
+  updateTextCounter();
 
   // ============================================================
   // SIGNAL_META: two-level explanations for every signal type.
@@ -1614,6 +1637,7 @@
   Array.prototype.forEach.call(document.querySelectorAll('.chip-btn'), function (btn) {
     btn.addEventListener('click', function () {
       input.value = btn.getAttribute('data-example') || '';
+      updateTextCounter();
       doSearch();
     });
   });
