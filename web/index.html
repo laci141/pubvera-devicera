@@ -802,6 +802,7 @@
     gap: 2px;
     font-size: 0.8rem;
   }
+  .col-picker-panel.align-right { left: auto; right: 0; }
   .col-picker-panel label { display: flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; white-space: nowrap; }
   .sort-pick { display: none; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--ink-2); }
   .sort-select { background: var(--glass-strong); color: var(--ink); border: 1px solid var(--glass-border); border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; max-width: 100%; min-width: 0; }
@@ -1000,6 +1001,7 @@
     .dev-table tbody tr td:last-child { border-bottom: none; }
     .dev-table td.udi-cell { white-space: normal; }
     .dev-table .desc-clamp { min-width: 0; max-width: none; }
+    .dev-table .class-badge { justify-self: start; }
     .sort-pick { display: inline-flex; }
   }
   @media (max-width: 480px) {
@@ -3535,7 +3537,8 @@
 
     // Client-side pagination: PAGE_SIZE rows per page, one pager per table.
     // Filters, chips and sort work on ALL rows; only the result is paged.
-    var PAGE_SIZE = 50;
+    // Stacked cards (<= 768px) are about 200px tall each, so a page holds fewer.
+    var PAGE_SIZE = window.matchMedia('(max-width: 768px)').matches ? 20 : 50;
     function makePager(t, label) {
       var nav = document.createElement('nav');
       nav.className = 'pager hidden';
@@ -3817,6 +3820,13 @@
       pickPanel.appendChild(lab);
     });
     picker.appendChild(pickPanel);
+    // Opens to the right; flips to the left when it would leave the page.
+    picker.addEventListener('toggle', function () {
+      pickPanel.classList.remove('align-right');
+      if (picker.open && pickPanel.getBoundingClientRect().right > document.documentElement.clientWidth) {
+        pickPanel.classList.add('align-right');
+      }
+    });
     pickPanel.addEventListener('change', function (e) {
       var cb = e.target;
       if (!cb || cb.type !== 'checkbox') return;

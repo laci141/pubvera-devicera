@@ -1846,3 +1846,27 @@ test('UI2-8 Yearly Trend has one value per year, a partial current year, and a t
   await expect(card.locator('details.chart-table tbody tr')).toHaveCount(years.length);
   expect(pageErrors).toEqual([]);
 });
+
+for (const width of [768, 360]) {
+  test('UI2-9 at ' + width + ' px the open Columns panel stays inside the page', async ({ page, pageErrors }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await search(page);
+    await page.locator('.dev-card details.col-picker > summary').click();
+    const panel = page.locator('.dev-card .col-picker-panel');
+    await expect(panel).toBeVisible();
+    await expect.poll(async () => { const b = (await panel.boundingBox())!; return b.x >= 0 && b.x + b.width <= width; }).toBe(true);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(over).toBeLessThanOrEqual(0);
+    expect(pageErrors).toEqual([]);
+  });
+}
+
+test('UI2-10 at 375 px a page holds 20 cards and the class badge is only as wide as its text', async ({ page, pageErrors }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await search(page);
+  await expect(page.locator(MAIN_ROWS)).toHaveCount(20);
+  await expect(page.locator('.dev-card .pager-info').first()).toContainText('rows 1–20 of');
+  const badge = (await page.locator(MAIN_ROWS + ' .class-badge').first().boundingBox())!;
+  expect(badge.width).toBeLessThan(90);
+  expect(pageErrors).toEqual([]);
+});
