@@ -93,7 +93,8 @@
        winner at a 16px root. Which term leads depends on the root size, and
        that is what max() is for. The reserve is sized for the signed-in bar,
        so the gap only ever grows when the auth controls are hidden. */
-    padding-top: calc(1rem + max(0.96rem, 18px, 1rem + 12px, 1.35rem + 14px) + 1px);
+    --bar-h: calc(1rem + max(0.96rem, 18px, 1rem + 12px, 1.35rem + 14px) + 1px);
+    padding-top: var(--bar-h);
   }
 
   /* Soft color glows behind the glass layers — one fixed pseudo-element, pure CSS. */
@@ -484,7 +485,9 @@
   .signal-card.span2 { grid-column: span 2; }
   .signal-card.sig-unknown { opacity: 0.62; }
 
-  .signal-card .top-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  /* Name (with its code) on a full row, the value as a big number below it. */
+  .signal-card .top-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+  .signal-card .top-row .sig-name { overflow-wrap: anywhere; max-width: 100%; }
   .signal-card .sig-name {
     font-size: 0.92rem;
     font-weight: 700;
@@ -500,11 +503,13 @@
   }
   .signal-card .sig-value {
     font-family: var(--mono);
-    font-size: 1.45rem;
+    font-size: 1.9rem;
+    line-height: 1.1;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--ink);
   }
+  .signal-card .sig-value .status-dot { font-size: 0.8rem; margin-left: 6px; vertical-align: middle; }
   .signal-card .plain-q { font-size: 0.8rem; color: var(--ink-3); font-style: italic; }
 
   .bar-track {
@@ -581,7 +586,7 @@
   }
   .ev { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
   .ev-row { display: grid; grid-template-columns: minmax(70px, 96px) 1fr auto; gap: 8px; align-items: center; }
-  .ev-label { font-size: 0.72rem; color: var(--ink-3); font-family: var(--mono); }
+  .ev-label { font-size: 0.72rem; color: var(--ink-3); font-family: var(--mono); overflow-wrap: anywhere; }
   .ev-track { height: 8px; border-radius: 999px; background: var(--glass-border); overflow: hidden; }
   .ev-fill { height: 100%; border-radius: 999px; }
   .ev-num { font-family: var(--mono); font-size: 0.72rem; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -602,10 +607,6 @@
   .tl-marker { position: absolute; top: 7px; width: 2px; height: 18px; background: var(--high); }
   .tl-lab { position: absolute; top: 0; font-size: 0.72rem; font-family: var(--mono); color: var(--ink-3); white-space: nowrap; }
   .tl-lab.end { right: 0; }
-  .scale-band { position: relative; height: 32px; }
-  .sb-track { position: absolute; top: 15px; left: 0; right: 0; height: 4px; border-radius: 999px; background: var(--glass-border); }
-  .sb-marker { position: absolute; top: 8px; width: 2px; height: 18px; }
-  .sb-lab { position: absolute; top: 0; font-size: 0.72rem; font-family: var(--mono); white-space: nowrap; }
   .check-chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .check-chip {
     font-size: 0.72rem;
@@ -621,7 +622,7 @@
   .sparkline polyline { fill: none; stroke: var(--accent); stroke-width: 2; }
   .spark-wrap { position: relative; }
   .spark-dot { position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: var(--accent); pointer-events: none; }
-  .spark-note { font-size: 0.72rem; color: var(--ink-3); font-family: var(--mono); }
+  .spark-note { font-size: 0.72rem; color: var(--ink-3); font-family: var(--mono); overflow-wrap: anywhere; }
   .mini-donut-row { display: flex; align-items: center; gap: 10px; }
   .verify { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
   .verify .v-title { font-size: 0.72rem; font-weight: 700; color: var(--ink-2); }
@@ -655,22 +656,19 @@
   .gap-good { font-size: 0.78rem; color: var(--good); line-height: 1.45; }
   .trend-svg { width: 100%; height: 90px; }
   .trend-svg rect { fill: var(--accent); opacity: 0.85; }
+  .trend-svg rect.partial { opacity: 0.4; }
+  .trend-values { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .chart-table summary { cursor: pointer; font-size: 0.76rem; font-weight: 600; color: var(--accent); }
+  .chart-table .ev-table { margin-top: 6px; }
+  .ev-table th { padding: 3px 6px; text-align: left; font-size: 0.72rem; color: var(--ink-3); border-bottom: 1px solid var(--glass-border); }
+  .ev-table th:last-child { text-align: right; }
   .trend-labels { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; font-family: var(--mono); font-size: 0.72rem; color: var(--ink-3); text-align: center; }
-  .prob-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .prob-chip {
-    font-family: var(--mono);
-    font-size: 0.7rem;
-    border: 1px solid var(--glass-border);
-    border-radius: 999px;
-    background: var(--glass);
-    padding: 3px 10px;
-    color: var(--ink-2);
-    white-space: nowrap;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .prob-chip .cnt { color: var(--accent); font-weight: 700; margin-left: 5px; }
+  .prob-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+  .prob-name { font-size: 0.78rem; color: var(--ink-2); line-height: 1.35; overflow-wrap: anywhere; }
+  .prob-bar-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-top: 3px; }
+  .prob-track { height: 8px; border-radius: 999px; background: var(--glass-border); overflow: hidden; }
+  .prob-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+  .prob-cnt { font-family: var(--mono); font-size: 0.72rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   /* ---- Export suite: meta-row, download buttons, quick filter ---- */
   .meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; gap: 12px; flex-wrap: wrap; }
@@ -750,10 +748,11 @@
 
   /* ---- Device records table ---- */
   .dev-card { padding: 1rem 1.1rem 1.2rem; }
-  /* The wrap scrolls both ways (an overflow-x ancestor would stop a sticky
-     header from following the page anyway), so the header is pinned to the top
-     of this scroll area; 50 rows per page keep it short enough to reach. */
-  .dev-table-wrap { overflow: auto; max-height: 70vh; }
+  /* No inner vertical scroll: the wrap scrolls sideways only when the table is
+     wider than the card. A table that fits gets .fits (set from JS) and, at
+     >= 1025px, overflow: visible, so its header sticks to the page right under
+     the fixed brand bar (--bar-h, the same calc as the body clearance). */
+  .dev-table-wrap { overflow-x: auto; }
   .dev-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
   .dev-table th {
     position: sticky;
@@ -772,6 +771,36 @@
     white-space: nowrap;
   }
   .dev-table th .arrow { opacity: 0.7; margin-left: 4px; }
+  @media (min-width: 1025px) {
+    .dev-table-wrap.fits { overflow: visible; }
+    .dev-table-wrap.fits .dev-table th { top: var(--bar-h); }
+  }
+  .col-picker { position: relative; }
+  .col-picker > summary { list-style: none; display: inline-flex; align-items: center; min-height: 32px; }
+  .col-picker > summary::-webkit-details-marker { display: none; }
+  .col-picker-panel {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 6px);
+    z-index: 10;
+    min-width: 200px;
+    max-width: calc(100vw - 32px);
+    padding: 8px 10px;
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    background: var(--menu-bg);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.8rem;
+  }
+  .col-picker-panel label { display: flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; white-space: nowrap; }
+  .sort-pick { display: none; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--ink-2); }
+  .sort-select { background: var(--glass-strong); color: var(--ink); border: 1px solid var(--glass-border); border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; max-width: 100%; min-width: 0; }
+  .sort-select option { background: var(--th-solid); color: var(--ink); }
+  .cat-bar:not(.show-extra) .chip-extra:not(.active) { display: none; }
   .dev-table td { padding: 7px 10px; border-bottom: 1px solid var(--glass-border); color: var(--ink-2); vertical-align: top; }
   .dev-table td.udi-cell { font-family: var(--mono); font-size: 0.7rem; white-space: nowrap; }
   .dev-table tr:last-child td { border-bottom: none; }
@@ -870,15 +899,16 @@
   .usage-slot > .signals-grid > .slot { display: block; grid-column: span 2; }
   .usage-slot > .signals-grid > .slot > .signal-card { height: 100%; }
   /* Heights measured from the recorded pacemaker fixture at 1280 px wide
-     (overview 500, signals 1592, trend and problems 256, devices 926 = the
-     table wrap at 70vh (504) + 422 for meta row, chips, pager and weak summary).
+     (Windows: overview 511, signals 1597, trend and problems 518, devices 2462;
+     the reserve keeps the earlier Windows-to-midpoint offset per slot).
+     Devices no longer scroll inside: page 1 is 50 rows, so no 70vh term.
      Below the desktop breakpoint cards stack and heights differ: no reserve. */
   @media (min-width: 1025px) {
     .slot[aria-busy="true"][data-slot="overview"] { min-height: 500px; }
-    .slot[aria-busy="true"][data-slot="signals"] { min-height: 1610px; }
-    .slot[aria-busy="true"][data-slot="devices"] { min-height: calc(70vh + 422px); }
+    .slot[aria-busy="true"][data-slot="signals"] { min-height: 1488px; }
+    .slot[aria-busy="true"][data-slot="devices"] { min-height: 2444px; }
     .slot[aria-busy="true"][data-slot="trend"],
-    .slot[aria-busy="true"][data-slot="problems"] { min-height: 256px; }
+    .slot[aria-busy="true"][data-slot="problems"] { min-height: 513px; }
   }
   .sr-only {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
@@ -950,6 +980,21 @@
     .container { padding: 1rem; }
     .signals-grid { grid-template-columns: repeat(2, 1fr); }
     .signal-card.span2 { grid-column: span 2; }
+    /* Device tables become stacked cards. The header row is visually hidden
+       with the .sr-only pattern (kept for screen readers); each cell shows its
+       column name from data-label. */
+    .dev-table thead {
+      position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .dev-table, .dev-table tbody, .dev-table tbody tr, .dev-table tbody td { display: block; width: 100%; }
+    .dev-table tbody tr { border: 1px solid var(--glass-border); border-radius: 12px; padding: 4px 12px; margin-bottom: 10px; background: var(--glass); }
+    .dev-table tbody td { display: grid; grid-template-columns: minmax(6.5em, 38%) minmax(0, 1fr); gap: 10px; padding: 6px 0; overflow-wrap: anywhere; }
+    .dev-table tbody td::before { content: attr(data-label); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
+    .dev-table tbody tr td:last-child { border-bottom: none; }
+    .dev-table td.udi-cell { white-space: normal; }
+    .dev-table .desc-clamp { min-width: 0; max-width: none; }
+    .sort-pick { display: inline-flex; }
   }
   @media (max-width: 480px) {
     .container { padding: 0.75rem; }
@@ -962,12 +1007,14 @@
     #device-input { flex-basis: 100%; }
     #search-btn { width: 100%; }
     .dl-group { width: 100%; }
+    /* Every second yearly value label hides on a phone, never the last one. */
+    .trend-values span:nth-child(even):not(:last-child) { visibility: hidden; }
     .qfilter { flex: 1 1 100%; width: auto; }
     /* Same derivation as on <body>, with this breakpoint's bar padding:
        0.35rem top and bottom, the tallest child, the 1px hairline. The child
        terms are unchanged, because nothing that sets the bar's height shrinks
        at this width. */
-    body { padding-top: calc(0.7rem + max(0.96rem, 18px, 1rem + 12px, 1.35rem + 14px) + 1px); }
+    body { --bar-h: calc(0.7rem + max(0.96rem, 18px, 1rem + 12px, 1.35rem + 14px) + 1px); }
     .brand-bar { padding: 0.35rem 0.6rem; gap: 0.35rem; }
     /* All three rules that existed only because the old in-flow header stacked
        on a phone are gone: .header-actions went with its wrapper, and measuring
@@ -1314,6 +1361,16 @@
     return Number(n).toLocaleString('en-US');
   }
 
+  // fmtShort abbreviates a count for tight labels: 950, 8.8k, 79k, 1.2M.
+  function fmtShort(n) {
+    n = Number(n) || 0;
+    var a = Math.abs(n);
+    if (a < 1000) return String(Math.round(n));
+    if (a < 10000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+    if (Math.round(a / 1000) < 1000) return Math.round(n / 1000) + 'k';
+    return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+  }
+
   function fmtDate8(d8) {
     // 20260227 -> 2026-02-27
     return d8.slice(0, 4) + '-' + d8.slice(4, 6) + '-' + d8.slice(6, 8);
@@ -1325,10 +1382,13 @@
     return e;
   }
 
-  // Horizontal labeled bars, widths proportional to the max value.
-  function evBars(rows) {
+  // Horizontal labeled bars, widths proportional to the max value, or to
+  // fixedMax when given (bars that share a fixed scale, e.g. 0..1). A row's
+  // optional text replaces the printed number.
+  function evBars(rows, fixedMax) {
     var max = 0;
-    rows.forEach(function (r) { if (r.value > max) max = r.value; });
+    if (typeof fixedMax === 'number' && fixedMax > 0) max = fixedMax;
+    else rows.forEach(function (r) { if (r.value > max) max = r.value; });
     var wrap = elDiv('ev');
     rows.forEach(function (r) {
       var row = elDiv('ev-row');
@@ -1338,11 +1398,11 @@
       var track = elDiv('ev-track');
       var fill = elDiv('ev-fill');
       fill.style.background = r.color;
-      fill.style.width = (max ? (r.value / max) * 100 : 0) + '%';
+      fill.style.width = (max ? Math.max(0, Math.min(1, r.value / max)) * 100 : 0) + '%';
       track.appendChild(fill);
       var num = document.createElement('span');
       num.className = 'ev-num';
-      num.textContent = fmtNum(r.value) + (r.pct != null ? ' (' + r.pct + '%)' : '');
+      num.textContent = r.text != null ? r.text : fmtNum(r.value) + (r.pct != null ? ' (' + r.pct + '%)' : '');
       row.appendChild(lab);
       row.appendChild(track);
       row.appendChild(num);
@@ -1453,22 +1513,11 @@
         case 'PEER_SEVERITY_DELTA':
           m = /device severity ([\d.]+) is .*global MAUDE mix ([\d.]+)/.exec(text);
           if (!m) return null;
-          var band = elDiv('scale-band');
-          band.appendChild(elDiv('sb-track'));
-          [[+m[1], 'device', 'var(--accent)', false], [+m[2], 'global', 'var(--ink-3)', true]].forEach(function (mk) {
-            var pos = Math.max(0, Math.min(1, mk[0])) * 100;
-            var marker = elDiv('sb-marker');
-            marker.style.left = pos + '%';
-            marker.style.background = mk[2];
-            band.appendChild(marker);
-            var lab = elDiv('sb-lab');
-            lab.style.left = Math.min(pos, 82) + '%';
-            lab.style.color = mk[2];
-            if (mk[3]) lab.style.top = 'auto', lab.style.bottom = '0';
-            lab.textContent = mk[1] + ' ' + mk[0].toFixed(2);
-            band.appendChild(lab);
-          });
-          return band;
+          // Two bars on one common 0..1 scale.
+          return evBars([
+            { label: 'This device', value: +m[1], color: 'var(--accent)', text: (+m[1]).toFixed(2) },
+            { label: 'Global MAUDE mix', value: +m[2], color: 'var(--ink-3)', text: (+m[2]).toFixed(2) }
+          ], 1);
         case 'LIFECYCLE_PHASE':
           m = /oldest→newest: ([\d →]+)/.exec(text);
           if (!m) return null;
@@ -2615,9 +2664,14 @@
     t.appendChild(code);
     card.appendChild(t);
 
-    var W = 300, H = 90, PADB = 12, PADT = 4;
+    var W = 300, H = 90, PADB = 2, PADT = 4;
     var maxC = 0;
     rows.forEach(function (r) { if (r.count > maxC) maxC = r.count; });
+    // The current calendar year is still being counted: lighter bar, "*".
+    var thisYear = new Date().getFullYear();
+    var anyPartial = false;
+    // Abbreviated count per year above the bars, on the same grid as the years.
+    var values = elDiv('trend-labels trend-values');
     var svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'trend-svg');
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
@@ -2631,20 +2685,61 @@
       rect.setAttribute('y', H - PADB - h);
       rect.setAttribute('width', bw - 4);
       rect.setAttribute('height', Math.max(1, h));
+      var partial = +r.year === thisYear;
+      if (partial) { rect.setAttribute('class', 'partial'); anyPartial = true; }
       var title = document.createElementNS(SVG_NS, 'title');
-      title.textContent = r.year + ': ' + fmtNum(r.count) + ' reports';
+      title.textContent = r.year + ': ' + fmtNum(r.count) + ' reports' + (partial ? ' (year to date)' : '');
       rect.appendChild(title);
       svg.appendChild(rect);
+      var val = document.createElement('span');
+      val.textContent = fmtShort(r.count);
+      val.title = fmtNum(r.count) + ' reports';
+      values.appendChild(val);
       var label = document.createElement('span');
-      label.textContent = String(r.year).slice(2);
+      label.textContent = String(r.year).slice(2) + (partial ? '*' : '');
       labels.appendChild(label);
     });
+    card.appendChild(values);
     card.appendChild(svg);
     card.appendChild(labels);
 
     var note = elDiv('spark-note');
-    note.textContent = 'MAUDE reporting volume per year — reporting practices change over time; not a failure rate.';
+    note.textContent = 'MAUDE reporting volume per year — reporting practices change over time; not a failure rate.' +
+      (anyPartial ? ' * current year to date.' : '');
     card.appendChild(note);
+
+    // The same numbers as a table, for screen readers and exact values.
+    var det = document.createElement('details');
+    det.className = 'chart-table';
+    var sum = document.createElement('summary');
+    sum.textContent = 'View as table';
+    det.appendChild(sum);
+    var tbl = document.createElement('table');
+    tbl.className = 'ev-table';
+    var thead = document.createElement('thead');
+    var htr = document.createElement('tr');
+    ['Year', 'Reports'].forEach(function (h) {
+      var th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = h;
+      htr.appendChild(th);
+    });
+    thead.appendChild(htr);
+    tbl.appendChild(thead);
+    var tb = document.createElement('tbody');
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      var td1 = document.createElement('td');
+      td1.textContent = String(r.year) + (+r.year === thisYear ? '*' : '');
+      var td2 = document.createElement('td');
+      td2.textContent = fmtNum(r.count);
+      tr.appendChild(td1);
+      tr.appendChild(td2);
+      tb.appendChild(tr);
+    });
+    tbl.appendChild(tb);
+    det.appendChild(tbl);
+    card.appendChild(det);
     return card;
   }
 
@@ -2666,23 +2761,33 @@
     t.appendChild(code);
     card.appendChild(t);
 
-    var maxC = rows[0].count || 1;
-    var chips = elDiv('prob-chips');
-    rows.forEach(function (r) {
-      var chip = document.createElement('span');
-      chip.className = 'prob-chip';
-      var scale = r.count / maxC; // size and emphasis follow the count
-      chip.style.fontSize = (0.64 + scale * 0.16) + 'rem';
-      chip.style.color = scale > 0.66 ? 'var(--ink)' : (scale > 0.33 ? 'var(--ink-2)' : 'var(--ink-3)');
-      chip.textContent = r.problem;
-      chip.title = r.problem + ': ' + fmtNum(r.count) + ' reports';
+    // One row per problem, most reported first: the term on its own line
+    // (wraps, never cut), under it a bar of count / max with the count.
+    var sorted = rows.slice().sort(function (a, b) { return (b.count || 0) - (a.count || 0); });
+    var maxC = sorted[0].count || 1;
+    var list = document.createElement('ol');
+    list.className = 'prob-list';
+    sorted.forEach(function (r) {
+      var li = document.createElement('li');
+      li.className = 'prob-row';
+      li.title = r.problem + ': ' + fmtNum(r.count) + ' reports';
+      var name = elDiv('prob-name');
+      name.textContent = r.problem;
+      var barRow = elDiv('prob-bar-row');
+      var track = elDiv('prob-track');
+      var fill = elDiv('prob-fill');
+      fill.style.width = Math.max(0, Math.min(1, (r.count || 0) / maxC)) * 100 + '%';
+      track.appendChild(fill);
       var cnt = document.createElement('span');
-      cnt.className = 'cnt';
+      cnt.className = 'prob-cnt';
       cnt.textContent = fmtNum(r.count);
-      chip.appendChild(cnt);
-      chips.appendChild(chip);
+      barRow.appendChild(track);
+      barRow.appendChild(cnt);
+      li.appendChild(name);
+      li.appendChild(barRow);
+      list.appendChild(li);
     });
-    card.appendChild(chips);
+    card.appendChild(list);
 
     var note = elDiv('spark-note');
     note.textContent = 'Device problem terms as filed in MAUDE, verbatim.';
@@ -3219,6 +3324,27 @@
     'First Published': 'Date GUDID first published this record'
   };
 
+  // On-screen column set, shared by both tables and kept in localStorage.
+  // Exports always carry every column, whatever is shown. Match Reason exists
+  // only in the weak table, so the main table simply has no such column.
+  var DEVICE_DEFAULT_SHOWN = ['UDI', 'Device Name', 'Company', 'Device Class', 'Product Category', 'Last Update', 'Match Reason'];
+  var DEVICE_COLS_KEY = 'devicera.cols';
+
+  function loadShownCols(known) {
+    try {
+      var v = JSON.parse(localStorage.getItem(DEVICE_COLS_KEY) || 'null');
+      if (Array.isArray(v)) {
+        var ok = v.filter(function (h) { return known.indexOf(h) !== -1; });
+        if (ok.length) return ok;
+      }
+    } catch (e) { /* localStorage unavailable or bad JSON: defaults */ }
+    return DEVICE_DEFAULT_SHOWN.filter(function (h) { return known.indexOf(h) !== -1; });
+  }
+
+  function saveShownCols(list) {
+    try { localStorage.setItem(DEVICE_COLS_KEY, JSON.stringify(list)); } catch (e) { /* not persisted */ }
+  }
+
   // productCodesText is the export form of the sorted product-code set:
   // "CODE: FDA name; CODE: FDA name" (the name only where known).
   function productCodesText(codes) {
@@ -3341,15 +3467,32 @@
     }
     card.innerHTML = metaRow(metaTxt, 'udi', 'devicera-devices.json');
 
-    // makeTable builds one sortable device table for the given columns.
+    // Shown columns (both tables); the text filter still searches t.headers.
+    var allCols = weakHeaders;
+    var shownCols = loadShownCols(allCols);
+
+    // makeTable builds one sortable device table for the given columns;
+    // buildHead draws only the shown ones.
     function makeTable(hdrs) {
       var table = document.createElement('table');
       table.className = 'dev-table';
       var thead = document.createElement('thead');
+      var tbody = document.createElement('tbody');
+      table.appendChild(thead);
+      table.appendChild(tbody);
+      var t = { table: table, thead: thead, tbody: tbody, headers: hdrs, shown: [], rows: [], page: 0, pager: null };
+      buildHead(t);
+      return t;
+    }
+
+    function buildHead(t) {
+      t.shown = t.headers.filter(function (h) { return shownCols.indexOf(h) !== -1; });
+      clearChildren(t.thead);
       var htr = document.createElement('tr');
-      hdrs.forEach(function (h) {
+      t.shown.forEach(function (h) {
         var th = document.createElement('th');
         th.setAttribute('data-col', h);
+        th.scope = 'col';
         if (DEVICE_COL_TITLES[h]) th.title = DEVICE_COL_TITLES[h];
         th.textContent = h;
         var arrow = document.createElement('span');
@@ -3358,11 +3501,7 @@
         th.appendChild(arrow);
         htr.appendChild(th);
       });
-      thead.appendChild(htr);
-      var tbody = document.createElement('tbody');
-      table.appendChild(thead);
-      table.appendChild(tbody);
-      return { table: table, tbody: tbody, headers: hdrs, rows: [], page: 0, pager: null };
+      t.thead.appendChild(htr);
     }
 
     var wrap = elDiv('dev-table-wrap');
@@ -3426,6 +3565,7 @@
       tables.push(weak);
     }
 
+    var CHIPS_SHOWN = 5;
     // Category chips: one bar per table, each built from that table's FULL
     // row set, so a chip count is exactly the rows it shows on its own and
     // chips never vanish while the user is typing in the text filter. A chip
@@ -3452,8 +3592,24 @@
         cnt.textContent = String(ch.count);
         b.appendChild(cnt);
         if (ch.cats && ch.cats.length > 1) b.title = ch.cats.join(' · ');
+        // All plus the first CHIPS_SHOWN chips; the rest wait behind "+N more".
+        if (i > CHIPS_SHOWN) b.classList.add('chip-extra');
         bar.appendChild(b);
       });
+      var extra = t.chips.length - CHIPS_SHOWN;
+      if (extra > 0) {
+        var more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'dl chip-more';
+        more.setAttribute('aria-expanded', 'false');
+        more.textContent = '+' + extra + ' more';
+        more.addEventListener('click', function () {
+          var open = bar.classList.toggle('show-extra');
+          more.setAttribute('aria-expanded', open ? 'true' : 'false');
+          more.textContent = open ? 'Show fewer' : '+' + extra + ' more';
+        });
+        bar.appendChild(more);
+      }
       bar.addEventListener('click', function (e) {
         var btn = e.target && e.target.closest ? e.target.closest('.cat-chip') : null;
         if (!btn || !bar.contains(btn)) return;
@@ -3524,7 +3680,9 @@
       Array.prototype.forEach.call(t.table.querySelectorAll('th'), function (th) {
         var a = th.querySelector('.arrow');
         a.textContent = (th.getAttribute('data-col') === state.sortKey) ? (state.sortDir === 1 ? '↑' : '↓') : '⇅';
+        th.setAttribute('aria-sort', th.getAttribute('data-col') === state.sortKey ? (state.sortDir === 1 ? 'ascending' : 'descending') : 'none');
       });
+      if (sortSel) sortSel.value = state.sortKey && state.sortDir ? state.sortKey + '|' + state.sortDir : '';
     }
 
     function fillTable(t) {
@@ -3535,8 +3693,9 @@
       var from = t.page * PAGE_SIZE;
       vr.slice(from, from + PAGE_SIZE).forEach(function (r) {
         var tr = document.createElement('tr');
-        t.headers.forEach(function (h) {
+        t.shown.forEach(function (h) {
           var td = document.createElement('td');
+          td.setAttribute('data-label', h); // the stacked-card label at <= 768px
           if (h === 'UDI') td.className = 'udi-cell';
           if (h === 'UDI' && r[h]) {
             var link = document.createElement('a');
@@ -3597,7 +3756,96 @@
       }
       var qc = card.querySelector('.qcount');
       if (qc) qc.textContent = ' · ' + shown + ' / ' + strongRows.length + ' rows';
+      markFits();
     }
+
+    // A table that fits its card needs no scroll box: the wrap gets .fits, so
+    // (at >= 1025px) its header can stick to the page under the brand bar.
+    function markFits() {
+      tables.forEach(function (t) {
+        var w = t.table.parentElement;
+        if (w) w.classList.toggle('fits', t.table.offsetWidth <= w.clientWidth + 1);
+      });
+    }
+    if (!window.__devFitsBound) {
+      window.__devFitsBound = true;
+      window.addEventListener('resize', function () { if (window.__devFits) window.__devFits(); });
+    }
+    window.__devFits = markFits;
+
+    // Meta-row controls: a native <details> column picker (both tables) and,
+    // at <= 768px where the header is hidden, a Sort by select on the same state.
+    var group = card.querySelector('.dl-group');
+    var menuWrap = group ? group.querySelector('.dl-menu-wrap') : null;
+    var picker = document.createElement('details');
+    picker.className = 'col-picker';
+    var pickSum = document.createElement('summary');
+    pickSum.className = 'dl';
+    pickSum.textContent = 'Columns';
+    picker.appendChild(pickSum);
+    var pickPanel = elDiv('col-picker-panel');
+    allCols.forEach(function (h) {
+      var lab = document.createElement('label');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = h;
+      cb.checked = shownCols.indexOf(h) !== -1;
+      lab.appendChild(cb);
+      lab.appendChild(document.createTextNode(' ' + h));
+      pickPanel.appendChild(lab);
+    });
+    picker.appendChild(pickPanel);
+    pickPanel.addEventListener('change', function (e) {
+      var cb = e.target;
+      if (!cb || cb.type !== 'checkbox') return;
+      var next = [];
+      Array.prototype.forEach.call(pickPanel.querySelectorAll('input'), function (box) {
+        if (box.checked) next.push(box.value);
+      });
+      if (!next.length) { cb.checked = true; return; } // keep at least one column
+      shownCols = next;
+      saveShownCols(shownCols);
+      tables.forEach(buildHead);
+      // A sort on a column that is no longer shown is cleared.
+      if (state.sortKey && shownCols.indexOf(state.sortKey) === -1) { state.sortKey = ''; state.sortDir = 0; }
+      fillSortOptions();
+      renderBody();
+    });
+
+    var sortWrap = document.createElement('label');
+    sortWrap.className = 'sort-pick';
+    sortWrap.appendChild(document.createTextNode('Sort by '));
+    var sortSel = document.createElement('select');
+    sortSel.className = 'sort-select';
+    sortWrap.appendChild(sortSel);
+    function fillSortOptions() {
+      clearChildren(sortSel);
+      var none = document.createElement('option');
+      none.value = '';
+      none.textContent = 'Default order';
+      sortSel.appendChild(none);
+      main.shown.forEach(function (h) {
+        [[1, ' (A→Z, low→high)'], [-1, ' (Z→A, high→low)']].forEach(function (d) {
+          var o = document.createElement('option');
+          o.value = h + '|' + d[0];
+          o.textContent = h + d[1];
+          sortSel.appendChild(o);
+        });
+      });
+    }
+    fillSortOptions();
+    sortSel.addEventListener('change', function () {
+      var v = sortSel.value, cut = v.lastIndexOf('|');
+      if (!v || cut < 0) { state.sortKey = ''; state.sortDir = 0; }
+      else { state.sortKey = v.slice(0, cut); state.sortDir = +v.slice(cut + 1); }
+      firstPage();
+      renderBody();
+    });
+    if (group) {
+      group.insertBefore(sortWrap, menuWrap);
+      group.insertBefore(picker, menuWrap);
+    }
+    if (weakSec) weakSec.addEventListener('toggle', function () { markFits(); });
 
     // ONE delegated click handler per table: unsorted → asc → desc → off.
     tables.forEach(function (t) {
@@ -3657,14 +3905,7 @@
     if (l === 'critical' || l === 'high') card.classList.add('span2');
     if (l === 'unknown') card.classList.add('sig-unknown');
 
-    // Trust header: source · live query · sample counted, with an explaining tooltip.
-    var trust = document.createElement('div');
-    trust.className = 'trust-meta';
-    trust.textContent = 'Source: ' + (m.sourceBadges.length ? m.sourceBadges.join(' + ') : 'public records') +
-      ' · Live query · ' + sampleText(n);
-    trust.title = SAMPLE_EXPLAIN;
-    card.appendChild(trust);
-
+    // Name (code under it) on one full row, the value as a big number below.
     var topRow = document.createElement('div');
     topRow.className = 'top-row';
     var nameEl = document.createElement('div');
@@ -3758,6 +3999,13 @@
 
     // Progressive disclosure #2: methodology + sources + raw module reasoning.
     card.appendChild(disclosure('Methodology ▾', function (holder) {
+      // Trust line: source · live query · sample counted, with an explaining tooltip.
+      var trust = document.createElement('div');
+      trust.className = 'trust-meta';
+      trust.textContent = 'Source: ' + (m.sourceBadges.length ? m.sourceBadges.join(' + ') : 'public records') +
+        ' · Live query · ' + sampleText(n);
+      trust.title = SAMPLE_EXPLAIN;
+      holder.appendChild(trust);
       if (m.formula) {
         var fbox = document.createElement('div');
         fbox.className = 'formula-box';
