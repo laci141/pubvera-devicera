@@ -313,7 +313,7 @@ func NewServeHandler() http.Handler {
 		}
 		writeJSONError(w, http.StatusNotFound, "not found")
 	})
-	return withLogging(withRecovery(withGzip(mux)))
+	return withLogging(withRecovery(withGzip(withTextLimit(mux))))
 }
 
 func handleHealth(w http.ResponseWriter, r *http.Request) {

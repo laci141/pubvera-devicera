@@ -779,15 +779,15 @@ test('401 on one endpoint stays full-page', async ({ page }) => {
 });
 
 test('403 limit stays full-page', async ({ page }) => {
-  await failEndpoints(page, ['trend'], { status: 403, body: { error: 'quota exceeded', resets_at: '2026-10-01T00:00:00Z' } });
+  await failEndpoints(page, ['trend'], { status: 403, body: { reason: 'daily_limit', resets_at: '2026-10-01T00:00:00Z' } });
   await searchSettled(page);
-  await expectFullPage(page, 'Search limit reached');
+  await expectFullPage(page, 'Daily limit reached');
 });
 
 test('403 app_locked stays full-page', async ({ page }) => {
   await failEndpoints(page, ['trend'], { status: 403, body: { reason: 'app_locked' } });
   await searchSettled(page);
-  await expectFullPage(page, 'Not included in your plan');
+  await expectFullPage(page, 'Not available');
 });
 
 test('503 on all five stays full-page', async ({ page }) => {
@@ -1149,7 +1149,7 @@ test('P2 the first 401 replaces the page even with the other four delayed; nothi
 
 for (const [status, body, title] of [
   [401, { error: 'missing/invalid token' }, 'Sign-in required'],
-  [403, { error: 'quota exceeded', resets_at: '2026-10-01T00:00:00Z' }, 'Search limit reached'],
+  [403, { reason: 'daily_limit', resets_at: '2026-10-01T00:00:00Z' }, 'Daily limit reached'],
 ] as const) {
   test('P3 a late ' + status + ' clears the sections that were already painted', async ({ page, pageErrors }) => {
     const h = held(['trend']);

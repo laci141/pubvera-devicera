@@ -338,6 +338,12 @@
     backdrop-filter: blur(8px);
   }
   #device-input::placeholder { color: var(--ink-3); }
+  /* Live "N / 500" counter under the search box: muted below 450, warn from
+     450, critical above 500. Theme variables, so light and dark both read well.
+     flex-basis 100% puts it on its own row inside the wrapping search panel. */
+  .text-counter.text-counter { flex: 1 1 100%; font-size: 0.78rem; color: var(--ink-3); text-align: right; margin-top: -4px; }
+  .text-counter.is-warn { color: var(--warn); }
+  .text-counter.is-over { color: var(--crit); }
   #device-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   #search-btn {
     padding: 12px 26px;
@@ -1082,9 +1088,10 @@
   <section class="search">
     <div class="glass search-panel">
       <label for="device-input" class="sr-only">Device name</label>
-      <input type="text" id="device-input" placeholder="e.g. pacemaker" autocomplete="off">
+      <input type="text" id="device-input" maxlength="500" placeholder="e.g. pacemaker" autocomplete="off">
       <button type="button" id="search-btn">Search</button>
       <div class="inline-msg hidden" id="empty-msg">Please enter a device name to search.</div>
+      <div class="text-counter" id="device-counter" aria-live="polite"></div>
     </div>
   </section>
 
@@ -1149,6 +1156,22 @@
   var searchBtn = document.getElementById('search-btn');
   var emptyMsg = document.getElementById('empty-msg');
   var results = document.getElementById('results');
+  var deviceCounter = document.getElementById('device-counter');
+
+  // Live "N / 500" counter under the search box. The server refuses a device
+  // term over TEXT_MAX characters (internal/cli/textlimit.go maxTextRunes);
+  // [...v] counts characters like the server does, not UTF-16 units. A value
+  // set from code (the example chips) fires no input event, so the chip handler
+  // calls updateTextCounter() itself.
+  var TEXT_MAX = 500, TEXT_WARN = 450;
+  function updateTextCounter() {
+    var n = Array.from(input.value).length;
+    deviceCounter.textContent = n + ' / ' + TEXT_MAX;
+    deviceCounter.classList.toggle('is-warn', n >= TEXT_WARN);
+    deviceCounter.classList.toggle('is-over', n > TEXT_MAX);
+  }
+  input.addEventListener('input', updateTextCounter);
+  updateTextCounter();
 
   // ============================================================
   // SIGNAL_META: two-level explanations for every signal type.
@@ -1663,6 +1686,7 @@
   Array.prototype.forEach.call(document.querySelectorAll('.chip-btn'), function (btn) {
     btn.addEventListener('click', function () {
       input.value = btn.getAttribute('data-example') || '';
+      updateTextCounter();
       doSearch();
     });
   });
@@ -2172,24 +2196,22 @@
       title = 'Sign-in required';
       body = 'Please sign in to search device records.';
       offerSignIn = true;
-    } else if (resp.status === 403 && String(d.reason || '') === 'app_locked') {
-      // A valid token that is not allowed through: the plan does not include
-      // this app. Upgrading is the way out, but prices belong on the pricing
-      // page, not here.
-      title = 'Not included in your plan';
-      body = 'Devicera is not part of your current plan. Upgrading your plan unlocks it.';
-    } else if (resp.status === 403) {
-      title = 'Search limit reached';
-      body = 'You have used up the searches included in your plan for this period.';
+    } else if (resp.status === 403 && String(d.reason || '') === 'daily_limit') {
+      // A valid token that is not allowed through. pubvera-auth sends reason,
+      // message and resets_at. Pubvera is free, so no text offers an upgrade.
+      title = 'Daily limit reached';
+      body = "You have used today's free analyses. The limit is shared by all Pubvera apps.";
       var resets = resetsAtText(d.resets_at);
       if (resets) body += ' Your quota resets on ' + resets + '.';
-      body += ' Upgrading your plan raises the limit.';
+    } else if (resp.status === 403) {
+      title = 'Not available';
+      body = String(d.message || '').trim() || 'This request is not allowed for your account.';
     } else {
       // The quota service could not be reached. The request was not rejected on
       // its merits and the user did nothing wrong, so this must not read as
       // their failure.
       title = 'Temporarily unavailable';
-      body = 'The service that checks your plan could not be reached, so the search was not run. ' +
+      body = 'The service that checks your account could not be reached, so the search was not run. ' +
         'Nothing is wrong with your account — please try again in a moment.';
     }
 
