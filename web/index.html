@@ -2147,24 +2147,22 @@
       title = 'Sign-in required';
       body = 'Please sign in to search device records.';
       offerSignIn = true;
-    } else if (resp.status === 403 && String(d.reason || '') === 'app_locked') {
-      // A valid token that is not allowed through: the plan does not include
-      // this app. Upgrading is the way out, but prices belong on the pricing
-      // page, not here.
-      title = 'Not included in your plan';
-      body = 'Devicera is not part of your current plan. Upgrading your plan unlocks it.';
-    } else if (resp.status === 403) {
-      title = 'Search limit reached';
-      body = 'You have used up the searches included in your plan for this period.';
+    } else if (resp.status === 403 && String(d.reason || '') === 'daily_limit') {
+      // A valid token that is not allowed through. pubvera-auth sends reason,
+      // message and resets_at. Pubvera is free, so no text offers an upgrade.
+      title = 'Daily limit reached';
+      body = "You have used today's free analyses. The limit is shared by all Pubvera apps.";
       var resets = resetsAtText(d.resets_at);
       if (resets) body += ' Your quota resets on ' + resets + '.';
-      body += ' Upgrading your plan raises the limit.';
+    } else if (resp.status === 403) {
+      title = 'Not available';
+      body = String(d.message || '').trim() || 'This request is not allowed for your account.';
     } else {
       // The quota service could not be reached. The request was not rejected on
       // its merits and the user did nothing wrong, so this must not read as
       // their failure.
       title = 'Temporarily unavailable';
-      body = 'The service that checks your plan could not be reached, so the search was not run. ' +
+      body = 'The service that checks your account could not be reached, so the search was not run. ' +
         'Nothing is wrong with your account — please try again in a moment.';
     }
 
