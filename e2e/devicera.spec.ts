@@ -382,10 +382,19 @@ async function serveZoll(page: Page, records: any[] = ZOLL) {
   await search(page);
 }
 
+// Every on-screen column, both tables (the default set hides the detail columns).
+const ALL_DEVICE_COLUMNS = ['UDI', 'Device Name', 'Model Number', 'Company', 'Device Class', 'Product Category',
+  'Product Codes', 'Device Description', 'Registration Status', 'Listing Status', 'Sterilization', 'Latex Content',
+  'Last Update', 'First Published', 'Matched On', 'Match Reason', 'Similar Folded'];
+async function showAllColumns(page: Page) {
+  await page.addInitScript((cols) => localStorage.setItem('devicera.cols', JSON.stringify(cols)), ALL_DEVICE_COLUMNS);
+}
+
 const headerTexts = async (table: any) =>
   (await table.locator('thead th').allTextContents()).map((h: string) => h.replace(/[⇅↑↓]$/, ''));
 
 test('look-alike rows show model number, description, product codes and first-published date', async ({ page, pageErrors }) => {
+  await showAllColumns(page);
   await serveZoll(page);
   const main = page.locator('.dev-card > .dev-table-wrap .dev-table');
   const weakSec = page.locator(WEAK_SECTION);
@@ -616,6 +625,8 @@ test('chip bars: pacemaker chip counts match the rows each chip shows, in both b
     [MAIN_CHIPS, MAIN_ROWS, WEAK_SECTION + ' tbody tr', weak.length],
     [WEAK_CHIPS, WEAK_SECTION + ' tbody tr', MAIN_ROWS, strong.length],
   ] as const) {
+    const more = page.locator(chips.replace(/ \.cat-chip$/, ' .chip-more'));
+    if (await more.count()) await more.click(); // the chips past the first five
     const n = await page.locator(chips).count();
     for (let i = 1; i < n; i++) {
       const chip = page.locator(chips).nth(i);
@@ -1526,24 +1537,31 @@ test('Q5 the weak-matches table paginates on its own', async ({ page, pageErrors
   expect(pageErrors).toEqual([]);
 });
 
-test('Q6 the table header stays pinned (opaque, aligned) while the rows scroll under it', async ({ page, pageErrors }) => {
+test('Q6 the table header stays pinned to the page under the brand bar (opaque) while the rows scroll under it', async ({ page, pageErrors }) => {
   await search(page);
-  const wrap = page.locator('.dev-card > .dev-table-wrap');
-  await wrap.scrollIntoViewIfNeeded();
-  await wrap.evaluate((el) => { el.scrollTop = 900; });
+  await expect(page.locator('.dev-card > .dev-table-wrap')).toHaveClass(/\bfits\b/);
+  await page.waitForTimeout(700); // the fade-in animation moves the card by up to 10px
+  // Scroll the page so row 20 sits mid-screen: the header must sit under the bar.
+  await page.evaluate(() => {
+    const row = document.querySelector('.dev-card > .dev-table-wrap tbody tr:nth-child(20)')!;
+    window.scrollTo({ top: row.getBoundingClientRect().top + window.scrollY - 300, behavior: 'instant' as ScrollBehavior });
+  });
   const m = await page.evaluate(() => {
     const w = document.querySelector('.dev-card > .dev-table-wrap')!;
     const th = w.querySelector('thead th')!;
-    const wr = w.getBoundingClientRect(), tr = th.getBoundingClientRect();
+    const bar = document.querySelector('.brand-bar')!.getBoundingClientRect();
+    const tr = th.getBoundingClientRect(), wr = w.getBoundingClientRect();
     return {
-      scrolled: w.scrollTop, headTop: tr.top, wrapTop: wr.top, vh: window.innerHeight,
+      wrapTop: wr.top, headTop: tr.top, barBottom: bar.bottom, oy: getComputedStyle(w).overflowY,
+      barH: parseFloat(getComputedStyle(document.body).paddingTop), // --bar-h
       bg: getComputedStyle(th).backgroundColor, z: getComputedStyle(th).zIndex, pos: getComputedStyle(th).position,
     };
   });
-  expect(m.scrolled).toBeGreaterThan(300); // the body really is scrolled under the header
-  expect(Math.abs(m.headTop - m.wrapTop)).toBeLessThanOrEqual(2);
-  expect(m.headTop).toBeGreaterThanOrEqual(0);
-  expect(m.headTop).toBeLessThan(m.vh);
+  expect(m.wrapTop).toBeLessThan(0); // the table top really is scrolled away
+  expect(m.oy).toBe('visible'); // no inner scroll box
+  // top: var(--bar-h), the body clearance (sized for the signed-in bar), never under the bar.
+  expect(Math.abs(m.headTop - m.barH), JSON.stringify(m)).toBeLessThanOrEqual(1);
+  expect(m.headTop).toBeGreaterThanOrEqual(m.barBottom - 1);
   expect(m.pos).toBe('sticky');
   expect(m.bg).not.toMatch(/rgba\(.*,\s*0(\.\d+)?\)$/); // not transparent: rows must not show through
   expect(m.bg).not.toBe('rgba(0, 0, 0, 0)');
@@ -1648,5 +1666,207 @@ test('EXP3 the open panel has a solid themed background in both themes', async (
   expect(await bg()).toBe('rgba(25, 35, 63, 0.9)');
   await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
   expect(await bg()).toBe('rgba(227, 236, 248, 0.9)');
+  expect(pageErrors).toEqual([]);
+});
+
+// ---- UI 2: signal card layout, charts, device columns and stacked cards ----
+
+// Same logic as the cross-browser measure script: inside every signal card,
+// pairs of visible own-text boxes overlapping by more than 1px (parent/child
+// pairs ignored), and own-text boxes past the card's right edge.
+async function cardTextClashes(page: Page) {
+  return page.evaluate(() => {
+    const vis = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && (el as any).checkVisibility({ checkVisibilityCSS: true });
+    };
+    const textBox = (el: Element) => {
+      const range = document.createRange();
+      let box: any = null;
+      for (const n of Array.from(el.childNodes)) {
+        if (n.nodeType !== 3 || !n.textContent!.trim()) continue;
+        range.selectNodeContents(n);
+        for (const r of Array.from(range.getClientRects())) {
+          if (r.width <= 0 || r.height <= 0) continue;
+          box = box ? { left: Math.min(box.left, r.left), top: Math.min(box.top, r.top), right: Math.max(box.right, r.right), bottom: Math.max(box.bottom, r.bottom) }
+            : { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+        }
+      }
+      return box;
+    };
+    const out: string[] = [];
+    let cards = 0;
+    for (const card of Array.from(document.querySelectorAll('.signal-card'))) {
+      if (!vis(card)) continue;
+      cards++;
+      const cr = card.getBoundingClientRect();
+      const items: { el: Element; b: any }[] = [];
+      for (const el of Array.from(card.querySelectorAll('*'))) {
+        if (!vis(el)) continue;
+        const b = textBox(el);
+        if (b) items.push({ el, b });
+      }
+      items.forEach((a, i) => {
+        if (a.b.right > cr.right + 1) out.push('OUTSIDE ' + a.el.className + ' ' + a.el.textContent!.slice(0, 40));
+        for (const c of items.slice(i + 1)) {
+          if (a.el.contains(c.el) || c.el.contains(a.el)) continue;
+          const ox = Math.min(a.b.right, c.b.right) - Math.max(a.b.left, c.b.left);
+          const oy = Math.min(a.b.bottom, c.b.bottom) - Math.max(a.b.top, c.b.top);
+          if (ox > 1 && oy > 1) out.push('OVERLAP ' + a.el.className + ' x ' + c.el.className);
+        }
+      });
+    }
+    return { cards, out };
+  });
+}
+
+for (const width of [1280, 343]) {
+  test('UI2-1 at ' + width + ' px no text overlaps or leaves a signal card', async ({ page, pageErrors }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await search(page);
+    await page.waitForTimeout(700); // fade-in
+    const r = await cardTextClashes(page);
+    expect(r.cards).toBeGreaterThan(10);
+    expect(r.out).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+}
+
+test('UI2-2 at 343 px the page with results does not scroll sideways', async ({ page, pageErrors }) => {
+  await page.setViewportSize({ width: 343, height: 800 });
+  await search(page);
+  await expect(page.locator(MAIN_ROWS).first()).toBeVisible();
+  const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(w[0], w.join(' / ')).toBeLessThanOrEqual(w[1]);
+  expect(pageErrors).toEqual([]);
+});
+
+const DEFAULT_MAIN_HEADERS = ['UDI', 'Device Name', 'Company', 'Device Class', 'Product Category', 'Last Update'];
+
+test('UI2-3 the main table shows the six default columns; Columns adds Model Number, it persists, and CSV keeps every column', async ({ page, pageErrors }) => {
+  await search(page);
+  const main = page.locator('.dev-card > .dev-table-wrap .dev-table');
+  expect(await headerTexts(main)).toEqual(DEFAULT_MAIN_HEADERS);
+  // A hidden column still goes to the CSV.
+  const download = page.waitForEvent('download');
+  await clickExport(page.locator('.dev-card'), 'CSV');
+  const header = parseCSV(fs.readFileSync((await (await download).path())!, 'utf8').replace(/^\uFEFF/, ''))[2];
+  expect(header).toContain('Model Number');
+  // Toggle Model Number on.
+  const picker = page.locator('.dev-card details.col-picker');
+  await picker.locator('summary').click();
+  await picker.getByLabel('Model Number', { exact: true }).check();
+  await expect(main.locator('thead th[data-col="Model Number"]')).toHaveCount(1);
+  expect(await headerTexts(main)).toEqual(['UDI', 'Device Name', 'Model Number', 'Company', 'Device Class', 'Product Category', 'Last Update']);
+  // After a reload and a new search the choice is still there.
+  await search(page);
+  await expect(page.locator('.dev-card > .dev-table-wrap .dev-table thead th[data-col="Model Number"]')).toHaveCount(1);
+  expect(pageErrors).toEqual([]);
+});
+
+test('UI2-4 at 375 px the tables are stacked cards with labels, and Sort by changes the first row', async ({ page, pageErrors }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await search(page);
+  const theadBox = await page.locator('.dev-card > .dev-table-wrap thead').evaluate((el) => el.getBoundingClientRect().height);
+  expect(theadBox).toBeLessThanOrEqual(1); // not drawn as a row
+  const labels = await page.locator(MAIN_ROWS + ' td').evaluateAll((tds) =>
+    tds.filter((td) => (td as HTMLElement).offsetWidth > 0).map((td) => td.getAttribute('data-label') || ''));
+  expect(labels.length).toBeGreaterThan(0);
+  expect(labels.filter((l) => l.trim() === '')).toEqual([]);
+  const before = await page.locator(MAIN_ROWS).first().locator('td.udi-cell').textContent();
+  const sel = page.locator('.dev-card .sort-select');
+  await expect(sel).toBeVisible();
+  await sel.selectOption('Device Name|-1');
+  await expect(page.locator(MAIN_ROWS).first().locator('td.udi-cell')).not.toHaveText(before!);
+  await expect(page.locator('.dev-card > .dev-table-wrap th[data-col="Device Name"] .arrow')).toHaveText('↓');
+  expect(pageErrors).toEqual([]);
+});
+
+test('UI2-5 nothing inside the Device Records card scrolls vertically', async ({ page, pageErrors }) => {
+  await search(page);
+  await page.locator(WEAK_SECTION + ' summary').click();
+  const nested = await page.evaluate(() => Array.from(document.querySelectorAll('.dev-card, .dev-card *')).filter((el) => {
+    const oy = getComputedStyle(el).overflowY;
+    return (oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1;
+  }).map((el) => el.className));
+  expect(nested).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test('UI2-6 the chip bar shows All + 5 chips, "+N more" reveals the rest, counts still sum to the rows', async ({ page, pageErrors }) => {
+  const strong = strongRecords(fixture('devices'));
+  await search(page);
+  const chips = page.locator(MAIN_CHIPS);
+  const total = await chips.count();
+  expect(total).toBeGreaterThan(6);
+  const visible = async () => (await chips.evaluateAll((bs) => bs.filter((b) => (b as HTMLElement).offsetWidth > 0).length));
+  expect(await visible()).toBe(6);
+  const more = page.locator('.dev-card > .cat-bar .chip-more');
+  await expect(more).toHaveText('+' + (total - 6) + ' more');
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await more.click();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  expect(await visible()).toBe(total);
+  const counts = (await page.locator(MAIN_CHIPS + ' .cnt').allTextContents()).map(Number);
+  expect(counts[0]).toBe(strong.length);
+  expect(counts.slice(1).reduce((a, b) => a + b, 0)).toBe(strong.length);
+  // An active chip past the first five stays visible when the bar folds again.
+  await chips.last().click();
+  await more.click();
+  await expect(chips.last()).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test('UI2-7 Top Reported Problems lists rows by count, descending, with no truncated text', async ({ page, pageErrors }) => {
+  await search(page);
+  const card = page.locator('.signal-card').filter({ has: page.locator('.sig-name', { hasText: 'Top Reported Problems' }) });
+  const rows = card.locator('.prob-row');
+  await expect(rows).toHaveCount(fixture('failure-modes').records.length);
+  const counts = (await card.locator('.prob-cnt').allTextContents()).map((t) => Number(t.replace(/,/g, '')));
+  expect(counts).toEqual([...counts].sort((a, b) => b - a));
+  const cut = await card.evaluate((c) => Array.from(c.querySelectorAll('*')).filter((el) =>
+    el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).textOverflow === 'ellipsis').length);
+  expect(cut).toBe(0);
+  expect(pageErrors).toEqual([]);
+});
+
+test('UI2-8 Yearly Trend has one value per year, a partial current year, and a table with one row per bar', async ({ page, pageErrors }) => {
+  const years = fixture('trend').records.map((r: any) => r.year);
+  await search(page);
+  const card = page.locator('.signal-card').filter({ has: page.locator('.sig-name', { hasText: 'Yearly Trend' }) });
+  const bars = card.locator('.trend-svg rect');
+  await expect(bars).toHaveCount(years.length);
+  await expect(card.locator('.trend-values span')).toHaveCount(years.length);
+  // The fixture's last year is the current one while it is recorded; later
+  // years have no partial bar at all.
+  const hasThisYear = years.includes(new Date().getFullYear());
+  await expect(card.locator('.trend-svg rect.partial')).toHaveCount(hasThisYear ? 1 : 0);
+  if (hasThisYear) await expect(bars.nth(years.indexOf(new Date().getFullYear()))).toHaveClass('partial');
+  await card.locator('details.chart-table summary').click();
+  await expect(card.locator('details.chart-table tbody tr')).toHaveCount(years.length);
+  expect(pageErrors).toEqual([]);
+});
+
+for (const width of [768, 360]) {
+  test('UI2-9 at ' + width + ' px the open Columns panel stays inside the page', async ({ page, pageErrors }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await search(page);
+    await page.locator('.dev-card details.col-picker > summary').click();
+    const panel = page.locator('.dev-card .col-picker-panel');
+    await expect(panel).toBeVisible();
+    await expect.poll(async () => { const b = (await panel.boundingBox())!; return b.x >= 0 && b.x + b.width <= width; }).toBe(true);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(over).toBeLessThanOrEqual(0);
+    expect(pageErrors).toEqual([]);
+  });
+}
+
+test('UI2-10 at 375 px a page holds 20 cards and the class badge is only as wide as its text', async ({ page, pageErrors }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await search(page);
+  await expect(page.locator(MAIN_ROWS)).toHaveCount(20);
+  await expect(page.locator('.dev-card .pager-info').first()).toContainText('rows 1–20 of');
+  const badge = (await page.locator(MAIN_ROWS + ' .class-badge').first().boundingBox())!;
+  expect(badge.width).toBeLessThan(90);
   expect(pageErrors).toEqual([]);
 });
